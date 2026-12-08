@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CarPlay Web" />
+  <meta name="theme-color" content="#0b0d12" />
+  <title>CarPlay Web — iPad Dashboard</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="theme-dark layout-split">
+  <div id="app" class="carplay-shell">
+    <!-- Left CarPlay Dock -->
+    <aside class="carplay-dock" aria-label="CarPlay Dock">
+      <div class="dock-top">
+        <div class="dock-clock">
+          <div id="clock-time" class="clock-time">--:--</div>
+          <div id="clock-date" class="clock-date">---</div>
+        </div>
+
+        <div class="dock-status" title="GPS & Network Status">
+          <span id="gps-badge" class="status-pill status-warn">
+            <span class="dot"></span>
+            <span id="gps-text">GPS</span>
+          </span>
+          <span id="net-badge" class="status-pill status-ok">
+            <span class="dot"></span>
+            <span>NET</span>
+          </span>
+        </div>
+      </div>
+
+      <nav class="dock-nav" aria-label="Views">
+        <button class="dock-btn active" data-layout="split" title="Split View (Dashboard)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="16" rx="3" />
+            <line x1="14" y1="4" x2="14" y2="20" />
+          </svg>
+          <span>หน้าหลัก</span>
+        </button>
+
+        <button class="dock-btn" data-layout="map" title="Full Map">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+            <line x1="9" y1="3" x2="9" y2="18" />
+            <line x1="15" y1="6" x2="15" y2="21" />
+          </svg>
+          <span>แผนที่</span>
+        </button>
+
+        <button class="dock-btn" data-layout="media" title="Full Media">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9" />
+            <polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none" />
+          </svg>
+          <span>มีเดีย</span>
+        </button>
+      </nav>
+
+      <div class="dock-bottom">
+        <button id="btn-theme" class="dock-icon-btn" title="สลับธีม กลางวัน/กลางคืน">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+        <button id="btn-settings" class="dock-icon-btn" title="ตั้งค่า & วิธีติดตั้งบน iPad">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Dashboard Workspace -->
+    <main class="carplay-main">
+      <!-- Map Panel (Largest Box) -->
+      <section id="map-panel" class="panel map-panel" aria-label="Navigation Map">
+        <div id="map" class="map-canvas"></div>
+        <div id="gmap" class="map-canvas hidden"></div>
+
+        <!-- Top Search, Origin/Destination, Autocomplete & Turn-by-Turn Overlay -->
+        <div class="map-overlay-top">
+          <div class="search-wrapper">
+            <div class="route-inputs-card">
+              <div class="route-input-row origin-row" id="origin-row">
+                <span class="route-dot origin-dot"></span>
+                <input
+                  id="map-origin-input"
+                  type="text"
+                  placeholder="จุดเริ่มต้น: ตำแหน่ง GPS ปัจจุบัน (พิมพ์เพื่อเปลี่ยน)"
+                  autocomplete="off"
+                />
+                <button type="button" id="btn-use-gps-origin" class="input-mini-btn" title="ใช้ตำแหน่ง GPS ปัจจุบัน">📍</button>
+                <button type="button" id="btn-swap-points" class="input-mini-btn" title="สลับจุดเริ่มต้นและจุดหมาย">⇅</button>
+              </div>
+
+              <form id="map-search-form" class="search-bar">
+                <span class="route-dot dest-dot"></span>
+                <input
+                  id="map-search-input"
+                  type="text"
+                  placeholder="ไปที่ไหน? พิมพ์ชื่อสถานที่ หรือที่อยู่..."
+                  autocomplete="off"
+                />
+                <button type="button" id="btn-clear-search" class="search-clear hidden" title="ล้างคำค้นหา">✕</button>
+                <button type="submit" class="search-submit">นำทาง</button>
+              </form>
+            </div>
+            <ul id="search-results" class="search-results hidden" role="listbox" aria-label="ผลการค้นหาสถานที่"></ul>
+          </div>
+
+          <!-- Google Maps-style Turn-by-Turn Navigation Card -->
+          <div id="turn-banner" class="turn-banner hidden">
+            <div class="turn-main-row">
+              <div id="turn-icon" class="turn-icon">⬆️</div>
+              <div class="turn-text">
+                <div id="turn-distance" class="turn-distance">-- ม.</div>
+                <div id="turn-instruction" class="turn-instruction">กำลังคำนวณเส้นทาง...</div>
+              </div>
+              <div class="turn-actions">
+                <button id="btn-steps-toggle" class="turn-ctrl-btn" title="ดูรายการทางเลี้ยวทั้งหมด">☰</button>
+                <button id="btn-voice-toggle" class="turn-ctrl-btn" title="เปิด/ปิดเสียงนำทาง">🔊</button>
+                <button id="btn-sim-drive" class="turn-ctrl-btn" title="จำลองการขับเพื่อทดสอบเสียง">▶️</button>
+              </div>
+            </div>
+            <div id="turn-next-row" class="turn-next-row hidden">
+              <span>ถัดไป:</span>
+              <span id="turn-next-text">--</span>
+            </div>
+            <ul id="steps-drawer" class="steps-drawer hidden"></ul>
+          </div>
+
+          <div id="quick-pins" class="quick-pins">
+            <button class="pin-chip" data-pin="home">🏠 บ้าน</button>
+            <button class="pin-chip" data-pin="work">💼 ที่ทำงาน</button>
+            <button class="pin-chip" data-pin="gas">⛽ ปั๊มน้ำมัน</button>
+            <button class="pin-chip" data-pin="cafe">☕ คาเฟ่</button>
+          </div>
+        </div>
+
+        <!-- Route Banner (Shown when navigating) -->
+        <div id="route-banner" class="route-banner hidden">
+          <div class="route-info">
+            <div id="route-dest-name" class="route-dest">จุดหมายปลายทาง</div>
+            <div id="route-meta" class="route-meta">-- กม. • -- นาที</div>
+          </div>
+          <button id="btn-clear-route" class="btn-clear-route">จบการนำทาง</button>
+        </div>
+
+        <!-- Bottom-Left Speedometer & GPS Controls -->
+        <div class="map-overlay-bottom">
+          <div class="speedometer-card" title="ความเร็วจาก GPS">
+            <span id="speed-value" class="speed-value">0</span>
+            <span class="speed-unit">km/h</span>
+          </div>
+
+          <div class="map-controls">
+            <button id="btn-traffic" class="map-ctrl-btn hidden" title="เปิด/ปิด สภาพจราจร (Traffic)">🚦</button>
+            <button id="btn-center-gps" class="map-ctrl-btn" title="กลับมายังตำแหน่งปัจจุบัน">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+              </svg>
+            </button>
+            <button id="btn-map-style" class="map-ctrl-btn" title="สลับแผนที่ Dark / Standard">
+              🗺️
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Media Panel (YouTube / YouTube Music) -->
+      <section id="media-panel" class="panel media-panel" aria-label="Media Player">
+        <header class="media-header">
+          <div class="media-mode-switch" role="tablist" aria-label="Media Mode">
+            <button id="mode-yt-music" class="mode-btn active" role="tab" aria-selected="true">
+              <span class="mode-dot music"></span>
+              YouTube Music
+            </button>
+            <button id="mode-yt-video" class="mode-btn" role="tab" aria-selected="false">
+              <span class="mode-dot video"></span>
+              YouTube
+            </button>
+          </div>
+
+          <button id="btn-add-media" class="add-media-btn" title="วางลิงก์ YouTube / Playlist">
+            + วางลิงก์
+          </button>
+        </header>
+
+        <!-- URL Input Drawer -->
+        <form id="media-url-form" class="media-url-drawer hidden">
+          <input
+            id="media-url-input"
+            type="text"
+            placeholder="วางลิงก์ YouTube / YT Music หรือ Video ID..."
+            autocomplete="off"
+          />
+          <button type="submit">เล่น</button>
+        </form>
+
+        <!-- Shared YouTube IFrame Container -->
+        <div id="player-stage" class="player-stage mode-music">
+          <div class="yt-iframe-wrap">
+            <div id="yt-player"></div>
+          </div>
+
+          <!-- Music Mode Overlay Card -->
+          <div id="music-card" class="music-card">
+            <div class="album-art-wrap">
+              <img id="music-thumb" src="" alt="Album Art" class="album-art" />
+              <div class="music-badge">YT Music Mode</div>
+            </div>
+            <div class="track-meta">
+              <div id="track-title" class="track-title">เลือกเพลงจากรายการด้านล่าง</div>
+              <div id="track-artist" class="track-artist">CarPlay Web Player</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Big CarPlay Transport Controls -->
+        <div class="transport-controls">
+          <button id="btn-prev" class="ctrl-btn" title="ก่อนหน้า">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
+            </svg>
+          </button>
+          <button id="btn-play-pause" class="ctrl-btn ctrl-play" title="เล่น / หยุด">
+            <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="8 5 19 12 8 19 8 5" />
+            </svg>
+            <svg id="icon-pause" class="hidden" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6" y="5" width="4" height="14" rx="1" />
+              <rect x="14" y="5" width="4" height="14" rx="1" />
+            </svg>
+          </button>
+          <button id="btn-next" class="ctrl-btn" title="ถัดไป">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Playlist / Queue -->
+        <div class="queue-section">
+          <div class="queue-header">
+            <span id="queue-title">เพลย์ลิสต์เพลง</span>
+            <span id="queue-count" class="queue-count">0 รายการ</span>
+          </div>
+          <ul id="media-queue" class="media-queue"></ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Settings & iPad PWA Guide Modal -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>ตั้งค่า CarPlay Web &amp; iPad</h2>
+        <button id="btn-close-modal" class="modal-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-group">
+          <h3>🔑 Google Maps API Key (แม่นยำ 100%)</h3>
+          <p class="muted" id="gmap-status-text">สถานะปัจจุบัน: ใช้แผนที่ฟรี (OpenStreetMap + OSRM)</p>
+          <div class="gmap-key-row">
+            <input
+              id="gmap-api-key-input"
+              type="password"
+              placeholder="วาง Google Maps API Key (AIza...) ที่นี่"
+              autocomplete="off"
+            />
+            <button id="btn-save-gmap-key" class="btn-primary-sm">ใช้งาน</button>
+            <button id="btn-clear-gmap-key" class="btn-secondary">ล้างคีย์</button>
+          </div>
+          <p class="muted" style="margin-top:6px;">
+            ใน Google Cloud Console ให้เปิด 3 API: <strong>Maps JavaScript API</strong>, <strong>Places API</strong>,
+            <strong>Directions API</strong> (ตั้ง Restrict เฉพาะเว็บ <code>carplay-web-ipad.pages.dev/*</code> เพื่อความปลอดภัย)
+          </p>
+        </div>
+
+        <div class="setting-group">
+          <h3>📱 วิธีเปิดเต็มจอบน iPad (PWA)</h3>
+          <p>
+            เปิดหน้าเว็บนี้ใน <strong>Safari</strong> บน iPad แล้วกดปุ่ม <strong>แชร์ (Share)</strong> → เลือก
+            <strong>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</strong> จากนั้นเปิดจากไอคอนบนหน้าจอโฮม
+            เว็บจะทำงานเต็มจอเหมือนแอป CarPlay ทันที
+          </p>
+        </div>
+
+        <div class="setting-group">
+          <h3>📍 บันทึกที่อยู่ของฉัน (บ้าน / ที่ทำงาน)</h3>
+          <p class="muted" id="saved-home-label">บ้าน: ยังไม่ได้ตั้งค่า</p>
+          <p class="muted" id="saved-work-label">ที่ทำงาน: ยังไม่ได้ตั้งค่า</p>
+          <div class="pin-save-actions">
+            <button id="btn-save-home" class="btn-secondary">บันทึกตำแหน่งปัจจุบันเป็น 🏠 บ้าน</button>
+            <button id="btn-save-work" class="btn-secondary">บันทึกตำแหน่งปัจจุบันเป็น 💼 ที่ทำงาน</button>
+          </div>
+          <p class="muted" style="margin-top:8px;">💡 หรือพิมพ์ค้นหาที่อยู่ในช่องค้นหาบนแผนที่ แล้วกดปุ่ม 🏠 ที่ผลลัพธ์เพื่อตั้งเป็นบ้านได้เลย</p>
+        </div>
+
+        <div class="setting-group">
+          <h3>ℹ️ หมายเหตุการใช้งาน</h3>
+          <ul class="info-list">
+            <li>แผนที่และเส้นทางใช้ OpenStreetMap + OSRM (ไม่ต้องใช้ API Key)</li>
+            <li>โหมด YouTube Music เล่นเสียง/วิดีโอผ่าน YouTube Player API เพื่อให้คุมปุ่มใหญ่สไตล์ CarPlay ได้</li>
+            <li>หากใช้ iPad รุ่น Wi-Fi Only อาจไม่มีชิป GPS ในตัว แนะนำต่อ Hotspot เพื่อช่วยระบุตำแหน่ง</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "CarPlay Web Dashboard",
+  "short_name": "CarPlay Web",
+  "description": "Apple CarPlay-inspired web dashboard for iPad with Map, GPS Speedometer, YouTube & YouTube Music mode.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%230b0d12'/%3E%3Ccircle cx='96' cy='96' r='58' fill='%230a84ff'/%3E%3Cpolygon points='82,66 128,96 82,126' fill='white'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
