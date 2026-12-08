@@ -1,0 +1,50 @@
+name: Build iPadOS IPA (Unsigned)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: CarPlayiPadApp
+        run: xcodegen generate
+
+      - name: Build unsigned .app
+        working-directory: CarPlayiPadApp
+        run: |
+          xcodebuild \
+            -project CarPlayiPad.xcodeproj \
+            -scheme CarPlayiPad \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package .ipa
+        working-directory: CarPlayiPadApp
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/CarPlayiPad.app Payload/
+          zip -r CarPlayiPad-unsigned.ipa Payload
+
+      - name: Upload .ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CarPlayiPad-unsigned-ipa
+          path: CarPlayiPadApp/CarPlayiPad-unsigned.ipa
